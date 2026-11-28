@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Quartus build output
+quartus/db/
+quartus/incremental_db/
+quartus/output_files/
+quartus/simulation/
+quartus/greybox_tmp/
+quartus/*.qws
+quartus/*.bak
+quartus/c5_pin_model_dump.txt
+
+# Simulation output
+sim/*.vvp
+sim/*.vcd
