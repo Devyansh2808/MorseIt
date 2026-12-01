@@ -83,10 +83,12 @@ module tb_morse_top;
         press_key1;
         check("invalid pattern ignored", dut.message_len, 4);
 
-        // 5. switches add a space and a '?'
-        SW[8] = 1; SW[1:0] = 2'b00; wait_clocks(2); press_key1;   // space
-        SW[1:0] = 2'b11;            wait_clocks(2); press_key1;   // ?
-        SW[8] = 0; SW[1:0] = 0;     wait_clocks(2);
+        // 5. KEY1 with nothing keyed adds the SW1-SW0 symbol
+        SW[1:0] = 2'b00; wait_clocks(2); press_key1;              // space
+        SW[1:0] = 2'b11; wait_clocks(2);
+        check_display("HEX0 previews ?", HEX0, 39);
+        press_key1;                                               // ?
+        SW[1:0] = 0;     wait_clocks(2);
         check("message[4] = space", dut.message[4], 36);
         check("message[5] = ?",     dut.message[5], 39);
 
@@ -94,6 +96,16 @@ module tb_morse_top;
         dot; dash; dash; dash; dash; press_key1;
         check("message[6] = 1", dut.message[6], 1);
         check("length = 7",     dut.message_len, 7);
+
+        // backspace: SW7 up + KEY1 deletes the last character
+        dash;                                    // a half-keyed letter
+        SW[7] = 1; wait_clocks(2); press_key1;
+        check("backspace removes last char", dut.message_len, 6);
+        check("backspace clears keyed dots", dut.pattern_len, 0);
+        check_display("HEX1 now shows ?", HEX1, 39);
+        SW[7] = 0; wait_clocks(2);
+        dot; dash; dash; dash; dash; press_key1;  // type the 1 again
+        check("1 typed again, length = 7", dut.message_len, 7);
 
         // 6. SW9 up: finished, keys ignored, message scrolls
         SW[9] = 1; wait_clocks(2);
@@ -111,9 +123,12 @@ module tb_morse_top;
         wait_clocks(SCROLL);
         check("scroll goes back to start", dut.scroll_pos, 0);
 
-        // 7. SW9 down erases the message
+        // 7. SW9 down keeps the message; SW8 up + KEY1 deletes it all
         SW[9] = 0; wait_clocks(3);
-        check("message erased", dut.message_len, 0);
+        check("SW9 down keeps message", dut.message_len, 7);
+        SW[8] = 1; wait_clocks(2); press_key1;
+        SW[8] = 0; wait_clocks(2);
+        check("SW8 + KEY1 deletes all", dut.message_len, 0);
 
         // 8. a short message does not scroll
         dot; dot; dot; dot; press_key1;     // H

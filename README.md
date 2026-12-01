@@ -2,7 +2,7 @@
 
 Furkan Birdal, Devyansh Raj — Lab Section 04
 
-> **Status: beta.** Passes all 30 simulation checks. Not yet compiled in Quartus or tested on the board.
+> **Status: beta.** Passes all 36 simulation checks. Board testing in progress.
 
 ## How to use it
 
@@ -10,12 +10,14 @@ Furkan Birdal, Devyansh Raj — Lab Section 04
 |---|---|
 | **KEY0** | Tap = dot, hold 300 ms or more = dash |
 | **KEY1** | Add the keyed letter to the message |
-| **SW8** up | KEY1 adds a symbol instead: SW1–SW0 = `00` space, `01` `.`, `10` `,`, `11` `?` |
-| **SW9** up | Message finished: show it (scrolls if longer than 6) |
-| **SW9** down | Erase the message and start again |
+| **KEY1** with nothing keyed | Add the symbol chosen on SW1–SW0: `00` space, `01` `.`, `10` `,`, `11` `?` |
+| **SW7** up + KEY1 | Backspace: delete the last character |
+| **SW8** up + KEY1 | Delete the whole message |
+| **SW9** up | Show the message (scrolls if longer than 6) |
+| **SW9** down | Back to typing (the message is kept) |
 
-While typing, HEX5–HEX1 show the message so far and HEX0 shows the letter being keyed
-(`_` if the pattern isn't a real letter). LEDR4–0 show the dots/dashes (lit = dash),
+While typing, HEX5–HEX1 show the message so far and HEX0 previews what KEY1 will add:
+the keyed letter (`_` if it isn't a real letter), or the SW1–SW0 symbol if nothing is keyed. LEDR4–0 show the dots/dashes (lit = dash),
 LEDR8 means the message is full (32 characters), and LEDR9 is on while KEY0 is held.
 
 ## Files
@@ -27,7 +29,7 @@ LEDR8 means the message is full (32 characters), and LEDR9 is on while KEY0 is h
 | `rtl/morse_timer.v` | sequential | Times a KEY0 press → dot or dash |
 | `rtl/morse_decoder.v` | combinational | Dot/dash pattern → character number (lookup table) |
 | `rtl/seven_seg.v` | combinational | Character number → seven-segment pattern (lookup table) |
-| `sim/tb_morse_top.v` | testbench | 30 automatic checks |
+| `sim/tb_morse_top.v` | testbench | 36 automatic checks |
 | `quartus/` | | Quartus project, pin assignments, timing file |
 
 Character numbers used everywhere: 0–9 digits, 10–35 letters A–Z, 36 space, 37 `.`,
@@ -58,5 +60,6 @@ cd sim && iverilog -o tb.vvp tb_morse_top.v ../rtl/*.v && vvp tb.vvp
 1. **Dots and dashes**: tap KEY0 (LEDR0 off = dot), hold KEY0 (LEDR0 on = dash).
 2. **Decoding**: `...` KEY1, `---` KEY1, `...` KEY1 → `5 o 5` (SOS).
 3. **KEY1 confirms**: HEX0 shows the letter before KEY1; after KEY1 it moves into the message.
-4. **Spaces and punctuation**: SW8 up, SW1–0 = `00`, KEY1 → space. Then SW9 up to finish.
-5. **Scrolling**: type more than 6 characters, raise SW9, and watch it scroll. Lower SW9 to erase.
+4. **Spaces, punctuation and editing**: with nothing keyed, KEY1 adds a space (SW1–0 = `00`)
+   or `.` `,` `?`. SW7 up + KEY1 deletes one character; SW8 up + KEY1 deletes everything.
+5. **Scrolling**: type more than 6 characters, raise SW9, and watch it scroll. Lower SW9 to keep typing.

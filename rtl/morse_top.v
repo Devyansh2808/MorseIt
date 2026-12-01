@@ -3,12 +3,14 @@
 // Furkan Birdal, Devyansh Raj - Lab Section 04
 //
 // How to use it:
-//   KEY0      tap = dot, hold (300 ms or more) = dash
-//   KEY1      add the letter you just keyed to the message
-//   SW8 up    KEY1 adds a symbol instead, chosen by SW1-SW0:
-//             00 = space, 01 = '.', 10 = ',', 11 = '?'
-//   SW9 up    message is finished: show it (scrolls if longer than 6)
-//   SW9 down  erase the message and start again
+//   KEY0       tap = dot, hold (300 ms or more) = dash
+//   KEY1       add the letter you just keyed to the message
+//   KEY1 again with nothing keyed: add the symbol chosen on SW1-SW0
+//              00 = space, 01 = '.', 10 = ',', 11 = '?'
+//   SW7 up     KEY1 deletes the last character (backspace)
+//   SW8 up     KEY1 deletes the whole message
+//   SW9 up     show the message (scrolls if longer than 6)
+//   SW9 down   back to typing (the message is kept)
 //
 // Displays while typing: HEX5-HEX1 = message so far, HEX0 = letter being keyed
 // LEDs: LEDR4-0 = dots/dashes keyed so far (lit = dash), LEDR8 = message full,
@@ -51,16 +53,13 @@ module morse_top #(
     // ------------------------------------------------------------
     // 2. Switches
     // ------------------------------------------------------------
-    reg sw9 = 0, sw9_before = 0;
-    always @(posedge clk) begin
-        sw9        <= SW[9];
-        sw9_before <= sw9;
-    end
-    wire finished = sw9;                    // SW9 up = message finished
-    wire erase    = sw9_before & ~sw9;      // SW9 just went down = erase
+    reg sw9 = 0;
+    always @(posedge clk) sw9 <= SW[9];     // copy into a register (SW9 changes any time)
+    wire finished = sw9;                    // SW9 up = show / scroll the message
 
-    wire       symbol_mode = SW[8];
-    wire [5:0] symbol      = 6'd36 + SW[1:0];  // 36 space, 37 '.', 38 ',', 39 '?'
+    wire       backspace_mode = SW[7];              // SW7 up: KEY1 deletes the last character
+    wire       delete_mode    = SW[8];              // SW8 up: KEY1 deletes everything
+    wire [5:0] symbol         = 6'd36 + SW[1:0];    // 36 space, 37 '.', 38 ',', 39 '?'
 
     // ------------------------------------------------------------
     // 3. The letter being keyed (dots and dashes so far)
@@ -79,12 +78,7 @@ module morse_top #(
     wire      full = (message_len == MAX_LEN);
 
     always @(posedge clk) begin
-        if (erase) begin
-            message_len  <= 0;
-            pattern_len  <= 0;
-            pattern_bits <= 0;
-        end
-        else if (!finished) begin
+        if (!finished) begin
             // a new dot or dash: shift it in on the right
             // (more than 5 makes the pattern invalid; we stop counting at 7)
             if (got_symbol && pattern_len != 7) begin
@@ -94,12 +88,18 @@ module morse_top #(
 
             // KEY1 pressed
             if (confirm) begin
-                if (symbol_mode) begin
-                    // add the space / punctuation chosen on SW1-SW0
-                    if (!full) begin
-                        message[message_len] <= symbol;
-                        message_len <= message_len + 1;
-                    end
+                if (delete_mode) begin
+                    // delete the whole message
+                    message_len  <= 0;
+                    pattern_len  <= 0;
+                    pattern_bits <= 0;
+                end
+                else if (backspace_mode) begin
+                    // delete the last character (and any dots/dashes keyed so far)
+                    if (message_len != 0)
+                        message_len <= message_len - 1;
+                    pattern_len  <= 0;
+                    pattern_bits <= 0;
                 end
                 else if (pattern_len != 0) begin
                     // add the decoded letter (if it is a real letter)
@@ -110,6 +110,13 @@ module morse_top #(
                     // start a new letter either way
                     pattern_len  <= 0;
                     pattern_bits <= 0;
+                end
+                else begin
+                    // nothing keyed: add the space / punctuation chosen on SW1-SW0
+                    if (!full) begin
+                        message[message_len] <= symbol;
+                        message_len <= message_len + 1;
+                    end
                 end
             end
         end
@@ -156,10 +163,10 @@ module morse_top #(
     wire [5:0] c2 = (i2 < message_len) ? message[i2] : BLANK;
     wire [5:0] c1 = (i1 < message_len) ? message[i1] : BLANK;
 
-    // HEX0: part of the message when finished, otherwise a live preview
+    // HEX0: part of the message when shown, otherwise a live preview of what
+    // KEY1 would add (the keyed letter, or the SW1-SW0 symbol if nothing is keyed)
     wire [5:0] c0 = finished           ? ((i0 < message_len) ? message[i0] : BLANK) :
-                    symbol_mode        ? symbol :
-                    (pattern_len == 0) ? BLANK  : letter;
+                    (pattern_len == 0) ? symbol : letter;
 
     seven_seg d5 (.char(c5), .hex(HEX5));
     seven_seg d4 (.char(c4), .hex(HEX4));
