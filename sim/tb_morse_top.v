@@ -1,14 +1,12 @@
-// tb_morse_top.v - testbench for MorseIt (Morse decoder)
-// The times are made very short so the simulation finishes quickly.
+// MorseIt testbench (times shortened for simulation)
 // Run:  cd sim && iverilog -o tb.vvp tb_morse_top.v ../rtl/*.v && vvp tb.vvp
 `timescale 1ns/1ns
 
 module tb_morse_top;
-    // short times for simulation (in clock cycles)
     localparam DEBOUNCE = 4, DASH = 60, SCROLL = 30;
 
     reg        clk = 0;
-    reg  [1:0] KEY = 2'b11;      // buttons not pressed (they are 0 when pressed)
+    reg  [1:0] KEY = 2'b11;      // active-low, released
     reg  [9:0] SW  = 0;
     wire [9:0] LEDR;
     wire [7:0] HEX0, HEX1, HEX2, HEX3, HEX4, HEX5;
@@ -17,12 +15,11 @@ module tb_morse_top;
         .MAX10_CLK1_50(clk), .KEY(KEY), .SW(SW), .LEDR(LEDR),
         .HEX0(HEX0), .HEX1(HEX1), .HEX2(HEX2), .HEX3(HEX3), .HEX4(HEX4), .HEX5(HEX5));
 
-    always #10 clk = ~clk;       // 50 MHz clock
+    always #10 clk = ~clk;       // 50 MHz
 
     integer errors = 0;
     integer i;
 
-    // ---------- helpers that press buttons ----------
     task wait_clocks(input integer n);
         begin repeat (n) @(posedge clk); @(negedge clk); end
     endtask
@@ -31,7 +28,6 @@ module tb_morse_top;
     task dash;  begin KEY[0] = 0; wait_clocks(DASH + 20); KEY[0] = 1; wait_clocks(20); end endtask
     task press_key1; begin KEY[1] = 0; wait_clocks(20); KEY[1] = 1; wait_clocks(20); end endtask
 
-    // ---------- helper that checks a value ----------
     task check(input [8*40-1:0] name, input integer got, input integer expected);
         begin
             if (got == expected) $display("pass: %0s", name);
@@ -42,7 +38,7 @@ module tb_morse_top;
         end
     endtask
 
-    // what a display should look like for a character number
+    // reference display pattern for a character
     reg  [5:0] ref_char;
     wire [7:0] ref_hex;
     seven_seg reference (.char(ref_char), .hex(ref_hex));

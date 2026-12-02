@@ -1,12 +1,5 @@
-// morse_decoder.v  (combinational)
-// Turns a Morse pattern into a character number.
-//
-//   len  = how many dots/dashes were entered (1 to 5)
-//   bits = the dots/dashes, 0 = dot, 1 = dash, first one on the left
-//          e.g. A = .-   -> len = 2, bits = 01
-//               B = -... -> len = 4, bits = 1000
-//
-// Character numbers: 0-9 = digits, 10-35 = A-Z, 62 = not a valid pattern.
+// Morse pattern -> character number (0-9 digits, 10-35 A-Z, 62 invalid).
+// bits holds the dots (0) and dashes (1), first one on the left: A = .- -> len 2, bits 01.
 
 module morse_decoder (
     input      [2:0] len,
@@ -51,7 +44,7 @@ module morse_decoder (
             {3'd5, 5'b11000}: char = 7;   // 7 --...
             {3'd5, 5'b11100}: char = 8;   // 8 ---..
             {3'd5, 5'b11110}: char = 9;   // 9 ----.
-            default:          char = 62;  // not a letter or digit
+            default:          char = 62;
         endcase
     end
 endmodule
